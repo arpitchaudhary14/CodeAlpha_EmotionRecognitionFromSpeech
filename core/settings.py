@@ -81,19 +81,28 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # Uses PostgreSQL on production (Render) via DATABASE_URL env variable.
 # Falls back to SQLite for local development.
-DATABASE_URL = os.getenv('DATABASE_URL')
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
 
 if DATABASE_URL:
     import urllib.parse
     parsed = urllib.parse.urlparse(DATABASE_URL)
+    query_params = urllib.parse.parse_qs(parsed.query)
+    db_options = {}
+    if 'sslmode' in query_params:
+        db_options['sslmode'] = query_params['sslmode'][0]
+    elif parsed.hostname and parsed.hostname.endswith('.render.com'):
+        db_options['sslmode'] = 'require'
+
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': parsed.path[1:],
-            'USER': parsed.username,
-            'PASSWORD': parsed.password,
+            'NAME': urllib.parse.unquote(parsed.path.lstrip('/')),
+            'USER': urllib.parse.unquote(parsed.username or ''),
+            'PASSWORD': urllib.parse.unquote(parsed.password or ''),
             'HOST': parsed.hostname,
-            'PORT': parsed.port,
+            'PORT': parsed.port or 5432,
+            'CONN_MAX_AGE': 600,
+            'OPTIONS': db_options,
         }
     }
 else:
@@ -179,9 +188,12 @@ LOGIN_URL = 'login'
 
 # ==========================================
 # PRODUCTION SECURITY SETTINGS
-# These settings activate automatically when DEBUG=False (e.g., on Railway)
+# These settings activate automatically when DEBUG=False (e.g., on Render/Railway)
 # ==========================================
 if not DEBUG:
+    # Trust X-Forwarded-Proto header from Render's reverse proxy
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
     # Force HTTPS routing
     SECURE_SSL_REDIRECT = True
     
@@ -193,4 +205,26 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000  # 1 year
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+
+# Log errors and tracebacks to console so they appear in Render Logs when DEBUG=False
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+        },
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
 
