@@ -62,7 +62,7 @@ def search_view(request):
             history = PredictionHistory.objects.filter(user=request.user, emotion__icontains=query)
             for item in history:
                 results.append({
-                    'title': f"Speech Analysis: {item.emotion.title()} ({item.confidence}%)",
+                    'title': f"Speech Analysis: {item.emotion.title()} ({item.confidence_percent:.2f}%)",
                     'url': '/history/',
                     'type': 'History Record'
                 })
@@ -210,28 +210,51 @@ def dashboard_view(request):
 @login_required(login_url='login')
 def insights_view(request):
     user_history = PredictionHistory.objects.filter(user=request.user)
+    total_analyses = user_history.count()
     
-    # Emotion Distribution for Chart.js
-    distribution = user_history.values('emotion').annotate(count=Count('emotion')).order_by('-count')
-    emotion_labels = [item['emotion'].title() for item in distribution]
-    emotion_data = [item['count'] for item in distribution]
-    
-    most_detected_emotion = distribution.first()['emotion'] if distribution.exists() else "None"
+    # Emotion Distribution & Per-Emotion Avg Confidence
+    distribution = user_history.values('emotion').annotate(
+        count=Count('emotion'),
+        avg_conf=Avg('confidence')
+    ).order_by('-count')
+
+    emotion_breakdown = []
+    for item in distribution:
+        raw_emo_avg = item['avg_conf'] or 0.0
+        emo_avg_pct = round(raw_emo_avg * 100 if raw_emo_avg <= 1.0 else raw_emo_avg, 2)
+        share_pct = round((item['count'] / total_analyses) * 100, 2) if total_analyses else 0.0
+        emotion_breakdown.append({
+            'emotion': item['emotion'].title(),
+            'key': item['emotion'].lower(),
+            'count': item['count'],
+            'share_pct': share_pct,
+            'avg_confidence': emo_avg_pct,
+        })
+
+    emotion_labels = [item['emotion'] for item in emotion_breakdown]
+    emotion_data = [item['count'] for item in emotion_breakdown]
+    most_detected_emotion = emotion_breakdown[0]['emotion'] if emotion_breakdown else "None"
     
     # Average Confidence
     avg_conf_agg = user_history.aggregate(Avg('confidence'))
-    avg_confidence = round(avg_conf_agg['confidence__avg'] * 100) if avg_conf_agg['confidence__avg'] else 0
+    raw_avg = avg_conf_agg['confidence__avg']
+    if raw_avg is not None:
+        avg_confidence = round(raw_avg * 100 if raw_avg <= 1.0 else raw_avg, 2)
+    else:
+        avg_confidence = 0.0
     
     # Last Analysis Date
     last_analysis = user_history.order_by('-created_at').first()
     last_analysis_date = last_analysis.created_at if last_analysis else None
     
     context = {
+        'total_analyses': total_analyses,
         'most_detected_emotion': most_detected_emotion,
         'avg_confidence': avg_confidence,
         'last_analysis_date': last_analysis_date,
         'emotion_labels': emotion_labels,
         'emotion_data': emotion_data,
+        'emotion_breakdown': emotion_breakdown,
     }
     return render(request, 'emotion_app/insights.html', context)
 

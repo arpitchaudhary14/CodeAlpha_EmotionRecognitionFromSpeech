@@ -4,33 +4,46 @@
 {% block title %}Model Dashboard - ResoNate{% endblock %}
 
 {% block content %}
-<div class="glass-card">
-    <div class="controls">
-        <button id="recordBtn" class="btn btn-primary">
-            <span class="icon">🎤</span> Start Recording
-        </button>
-        <div class="divider">
-            <span>OR</span>
+<div class="analyzer-shell">
+    <div class="glass-card">
+        <div class="analyzer-header">
+            <div class="analyzer-pill-row">
+                <span class="analyzer-pill">PyTorch CNN</span>
+                <span class="analyzer-pill">40-Band MFCC</span>
+                <span class="analyzer-pill">4 Emotions</span>
+            </div>
+            <h1>Speech Emotion Analyzer</h1>
+            <p>Record directly from your microphone or drop a speech audio file to detect emotional state and softmax probabilities.</p>
         </div>
-        <label for="audioUpload" class="btn btn-secondary">
-            <span class="icon">📁</span> Upload Audio
-        </label>
-        <input type="file" id="audioUpload" accept="audio/*" hidden>
-    </div>
-    
-    <div class="audio-visualizer" id="visualizer">
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-    </div>
-    
-    <div class="status-message" id="statusMessage">
-        Ready to analyze speech...
-    </div>
-    
-    <div class="result-container" id="resultContainer">
+
+        <div class="controls">
+            <button id="recordBtn" class="btn btn-primary">
+                <span class="icon">🎤</span> Start Recording
+            </button>
+            <div class="divider">
+                <span>OR</span>
+            </div>
+            <label for="audioUpload" class="upload-dropzone" id="uploadDropzone">
+                <svg class="upload-dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span class="upload-dropzone-title" id="uploadFileName">Click to upload or drag &amp; drop audio</span>
+                <span class="upload-dropzone-sub">Supports .wav and browser-supported audio files (max 10s analyzed)</span>
+            </label>
+            <input type="file" id="audioUpload" accept="audio/*" hidden>
+        </div>
+        
+        <div class="audio-visualizer" id="visualizer" style="margin: 1.25rem 0 0; display: none;">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+        
+        <div class="status-message" id="statusMessage">
+            Ready to analyze speech...
+        </div>
+        
+        <div class="result-container" id="resultContainer">
         <div class="ai-analysis-card glass-panel premium-analysis">
             <div class="emotion-header">
                 <div class="emotion-icon-container" id="emotionIcon">
@@ -67,54 +80,80 @@
             </div>
         </div>
         
-        <div class="probability-breakdown glass-panel" id="probabilityBreakdown" style="display: none; margin-top: 1.5rem; padding: 1.5rem; border-radius: 12px;">
-            <h3>Probability Breakdown</h3>
-            <p style="font-size: 0.9rem; color: #a1a1aa; margin-bottom: 1rem;">Complete softmax distribution across all emotion classes.</p>
-            
-            <div class="prob-item">
-                <div class="prob-label">
-                    <span>Happy</span>
-                    <span id="prob-val-happy">0%</span>
+        <div class="probability-breakdown glass-panel" id="probabilityBreakdown" style="display: none;">
+            <div class="prob-header">
+                <h3>Probability Breakdown</h3>
+                <span class="prob-hint">Hover or click an emotion to inspect</span>
+            </div>
+            <p class="prob-subtitle">Complete softmax distribution across all emotion classes.</p>
+
+            <div class="prob-list" id="probList">
+                <div class="prob-item" data-emotion="happy" tabindex="0">
+                    <div class="prob-label">
+                        <span class="prob-name-group">
+                            <span class="prob-dot prob-dot-happy"></span>
+                            <span>Happy</span>
+                            <span class="prob-badge">Top Match</span>
+                        </span>
+                        <span class="prob-value" id="prob-val-happy">0.00%</span>
+                    </div>
+                    <div class="prob-bar-bg">
+                        <div class="prob-bar-fill prob-fill-happy" id="prob-bar-happy"></div>
+                    </div>
                 </div>
-                <div class="prob-bar-bg" style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
-                    <div id="prob-bar-happy" style="width: 0%; height: 100%; background: var(--success-color); transition: width 1s ease;"></div>
+
+                <div class="prob-item" data-emotion="sad" tabindex="0">
+                    <div class="prob-label">
+                        <span class="prob-name-group">
+                            <span class="prob-dot prob-dot-sad"></span>
+                            <span>Sad</span>
+                            <span class="prob-badge">Top Match</span>
+                        </span>
+                        <span class="prob-value" id="prob-val-sad">0.00%</span>
+                    </div>
+                    <div class="prob-bar-bg">
+                        <div class="prob-bar-fill prob-fill-sad" id="prob-bar-sad"></div>
+                    </div>
+                </div>
+
+                <div class="prob-item" data-emotion="angry" tabindex="0">
+                    <div class="prob-label">
+                        <span class="prob-name-group">
+                            <span class="prob-dot prob-dot-angry"></span>
+                            <span>Angry</span>
+                            <span class="prob-badge">Top Match</span>
+                        </span>
+                        <span class="prob-value" id="prob-val-angry">0.00%</span>
+                    </div>
+                    <div class="prob-bar-bg">
+                        <div class="prob-bar-fill prob-fill-angry" id="prob-bar-angry"></div>
+                    </div>
+                </div>
+
+                <div class="prob-item" data-emotion="neutral" tabindex="0">
+                    <div class="prob-label">
+                        <span class="prob-name-group">
+                            <span class="prob-dot prob-dot-neutral"></span>
+                            <span>Neutral</span>
+                            <span class="prob-badge">Top Match</span>
+                        </span>
+                        <span class="prob-value" id="prob-val-neutral">0.00%</span>
+                    </div>
+                    <div class="prob-bar-bg">
+                        <div class="prob-bar-fill prob-fill-neutral" id="prob-bar-neutral"></div>
+                    </div>
                 </div>
             </div>
-            
-            <div class="prob-item" style="margin-top: 0.75rem;">
-                <div class="prob-label">
-                    <span>Sad</span>
-                    <span id="prob-val-sad">0%</span>
-                </div>
-                <div class="prob-bar-bg" style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
-                    <div id="prob-bar-sad" style="width: 0%; height: 100%; background: var(--secondary-color); transition: width 1s ease;"></div>
-                </div>
-            </div>
-            
-            <div class="prob-item" style="margin-top: 0.75rem;">
-                <div class="prob-label">
-                    <span>Angry</span>
-                    <span id="prob-val-angry">0%</span>
-                </div>
-                <div class="prob-bar-bg" style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
-                    <div id="prob-bar-angry" style="width: 0%; height: 100%; background: var(--warning-color); transition: width 1s ease;"></div>
-                </div>
-            </div>
-            
-            <div class="prob-item" style="margin-top: 0.75rem;">
-                <div class="prob-label">
-                    <span>Neutral</span>
-                    <span id="prob-val-neutral">0%</span>
-                </div>
-                <div class="prob-bar-bg" style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
-                    <div id="prob-bar-neutral" style="width: 0%; height: 100%; background: #94a3b8; transition: width 1s ease;"></div>
-                </div>
+
+            <div class="prob-insight" id="probInsight">
+                Click or hover any emotion bar to view its acoustic signature.
             </div>
         </div>
     </div>
 </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'emotion_app/script.js' %}"></script>
+<script src="{% static 'emotion_app/script.js' %}?v=5"></script>
 {% endblock %}

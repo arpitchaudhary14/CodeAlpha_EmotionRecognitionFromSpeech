@@ -26,7 +26,7 @@
             </div>
             <div class="stat-details">
                 <h3>Avg Confidence</h3>
-                <p class="stat-value">{{ avg_confidence }}%</p>
+                <p class="stat-value">{{ avg_confidence|floatformat:2 }}%</p>
             </div>
         </div>
 
@@ -47,23 +47,65 @@
         </div>
     </div>
 
-    <div class="dashboard-main">
-        <div class="glass-panel" style="width: 100%; padding: 2.5rem; text-align: center;">
-            <h2 style="margin-bottom: 2rem;">Emotion Distribution Footprint</h2>
-            {% if emotion_data|length > 0 %}
-            <div style="width: 100%; max-width: 400px; margin: 0 auto;">
+    {% if emotion_data|length > 0 %}
+    <div class="insights-main">
+        <div class="glass-panel insights-chart-card">
+            <div class="insights-card-header">
+                <div>
+                    <h2>Emotion Distribution</h2>
+                    <p>Share across your analyzed recordings.</p>
+                </div>
+            </div>
+            <div class="insights-chart-wrap">
                 <canvas id="emotionChart"></canvas>
             </div>
-            {% else %}
-            <div class="empty-state">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                <h3>No Data Available</h3>
-                <p>Run some predictions in the Speech Analyzer to generate insights.</p>
-                <a href="{% url 'model' %}" class="btn primary-btn mt-4">Go to Speech Analyzer</a>
+        </div>
+
+        <div class="glass-panel insights-breakdown-card">
+            <div class="insights-card-header">
+                <div>
+                    <h2>Emotion Breakdown</h2>
+                    <p>Count, share, and average confidence per emotion.</p>
+                </div>
+                <span class="insights-total-pill">{{ total_analyses }} Total</span>
             </div>
-            {% endif %}
+
+            <div class="insights-breakdown-list">
+                {% for row in emotion_breakdown %}
+                <div class="insights-row">
+                    <div class="insights-row-top">
+                        <span class="emotion-badge emotion-{{ row.key }}">{{ row.emotion }}</span>
+                        <div class="insights-row-meta">
+                            <span>{{ row.count }} {% if row.count == 1 %}sample{% else %}samples{% endif %}</span>
+                            <span>&bull;</span>
+                            <span>{{ row.avg_confidence|floatformat:2 }}% avg conf</span>
+                            <span>&bull;</span>
+                            <span class="insights-row-share">{{ row.share_pct|floatformat:2 }}%</span>
+                        </div>
+                    </div>
+                    <div class="prob-bar-bg">
+                        <div class="prob-bar-fill prob-fill-{{ row.key }}" style="width: {{ row.share_pct }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="insights-actions">
+                <a href="{% url 'model' %}" class="btn btn-primary btn-sm">Analyze New Speech &rarr;</a>
+                <a href="{% url 'history' %}" class="btn btn-secondary btn-sm">View History</a>
+            </div>
         </div>
     </div>
+    {% else %}
+    <div class="glass-panel insights-chart-card">
+        <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <h3>No Data Available</h3>
+            <p>Run some predictions in the Speech Analyzer to generate insights.</p>
+            <a href="{% url 'model' %}" class="btn primary-btn btn-sm mt-4">Go to Speech Analyzer</a>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
 
@@ -83,7 +125,7 @@
             const colorMap = {
                 'Happy': '#10b981',   // success-color
                 'Sad': '#3b82f6',     // secondary-color
-                'Angry': '#f59e0b',   // warning-color
+                'Angry': '#ef4444',   // danger-color
                 'Neutral': '#94a3b8'  // slate gray
             };
             

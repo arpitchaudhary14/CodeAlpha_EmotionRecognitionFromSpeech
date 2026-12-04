@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
     const recordBtn = document.getElementById('recordBtn');
     const audioUpload = document.getElementById('audioUpload');
+    const uploadDropzone = document.getElementById('uploadDropzone');
+    const uploadFileName = document.getElementById('uploadFileName');
     const visualizer = document.getElementById('visualizer');
     const statusMessage = document.getElementById('statusMessage');
     const resultContainer = document.getElementById('resultContainer');
@@ -12,13 +14,42 @@ document.addEventListener('DOMContentLoaded', () => {
     let audioChunks = [];
     let isRecording = false;
 
+    const handleSelectedFile = (file) => {
+        if (!file) return;
+        if (uploadFileName) {
+            uploadFileName.textContent = `Selected: ${file.name}`;
+        }
+        processAudio(file);
+    };
+
     // Handle File Upload
     audioUpload.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            processAudio(file);
-        }
+        handleSelectedFile(e.target.files[0]);
     });
+
+    // Handle Drag & Drop on Upload Dropzone
+    if (uploadDropzone) {
+        ['dragenter', 'dragover'].forEach(evtName => {
+            uploadDropzone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadDropzone.classList.add('is-dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+            uploadDropzone.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadDropzone.classList.remove('is-dragover');
+            });
+        });
+
+        uploadDropzone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+            handleSelectedFile(file);
+        });
+    }
 
     // Handle Recording
     recordBtn.addEventListener('click', async () => {
@@ -62,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // UI Updates
             recordBtn.classList.add('recording');
             recordBtn.innerHTML = '<span class="icon">⏹️</span> Stop Recording';
+            visualizer.style.display = 'flex';
             visualizer.classList.add('active');
             statusMessage.textContent = 'Listening...';
             resultContainer.classList.remove('show');
@@ -82,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         recordBtn.classList.remove('recording');
         recordBtn.innerHTML = '<span class="icon">🎤</span> Start Recording';
         visualizer.classList.remove('active');
+        visualizer.style.display = 'none';
         statusMessage.textContent = 'Processing audio...';
     }
 
@@ -155,13 +188,14 @@ document.addEventListener('DOMContentLoaded', () => {
             emotionIcon.style.color = strokeColor;
         }
         
-        // Setup Confidence Bar
-        const percentage = Math.round(confidence * 100);
-        confidenceText.textContent = `Confidence: ${percentage}%`;
+        // Setup Confidence Bar & Meter (2 decimal places with %)
+        const percentageNum = Math.max(0, Math.min(100, confidence * 100));
+        const percentageStr = percentageNum.toFixed(2);
+        confidenceText.textContent = `Confidence: ${percentageStr}%`;
         
         const confidenceTextVal = document.getElementById('confidenceTextVal');
         if (confidenceTextVal) {
-            confidenceTextVal.textContent = percentage;
+            confidenceTextVal.textContent = percentageStr;
         }
 
         // Setup Confidence Warning System
@@ -185,23 +219,65 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         
-        // Setup Probability Breakdown
+        // Setup Interactive Probability Breakdown
+        const emotionInsights = {
+            happy: "Bright pitch contours, elevated vocal energy, and upbeat spectral cadence.",
+            sad: "Lower vocal energy, slower cadence, and softer high-frequency harmonics.",
+            angry: "Strong vocal intensity, sharp pitch transitions, and dense energy bursts.",
+            neutral: "Steady baseline pitch, balanced spectral distribution, and even pacing."
+        };
+
         if (probabilityBreakdown && Object.keys(probabilities).length > 0) {
             probabilityBreakdown.style.display = 'block';
-            for (const [emo, prob] of Object.entries(probabilities)) {
-                const emoKey = emo.toLowerCase();
-                const probPercent = Math.round(prob * 100);
-                
+            const probList = document.getElementById('probList');
+            const probInsight = document.getElementById('probInsight');
+
+            const sortedEntries = Object.entries(probabilities)
+                .map(([emo, prob]) => [emo.toLowerCase(), Math.max(0, Math.min(100, prob * 100))])
+                .sort((a, b) => b[1] - a[1]);
+
+            const topEmotionKey = sortedEntries.length ? sortedEntries[0][0] : emotionLower;
+            const pctMap = Object.fromEntries(sortedEntries);
+
+            const updateInsight = (emoKey) => {
+                const items = document.querySelectorAll('.prob-item');
+                items.forEach(el => el.classList.toggle('is-active', el.dataset.emotion === emoKey));
+                if (probInsight) {
+                    const label = emoKey.charAt(0).toUpperCase() + emoKey.slice(1);
+                    const score = (pctMap[emoKey] ?? 0).toFixed(2);
+                    const desc = emotionInsights[emoKey] || "";
+                    probInsight.innerHTML = `<strong>${label} (${score}%)</strong> — ${desc}`;
+                }
+            };
+
+            sortedEntries.forEach(([emoKey, probPct]) => {
+                const probFormatted = probPct.toFixed(2);
                 const valEl = document.getElementById(`prob-val-${emoKey}`);
                 const barEl = document.getElementById(`prob-bar-${emoKey}`);
-                
-                if (valEl) valEl.textContent = `${probPercent}%`;
-                
-                // Small delay for CSS transition
+                const itemEl = document.querySelector(`.prob-item[data-emotion="${emoKey}"]`);
+
+                if (valEl) valEl.textContent = `${probFormatted}%`;
+                if (barEl) barEl.style.width = '0%';
+                if (itemEl) {
+                    itemEl.classList.toggle('is-top', emoKey === topEmotionKey);
+                    if (probList) probList.appendChild(itemEl);
+
+                    itemEl.onmouseenter = () => updateInsight(emoKey);
+                    itemEl.onclick = () => updateInsight(emoKey);
+                    itemEl.onkeydown = (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            updateInsight(emoKey);
+                        }
+                    };
+                }
+
                 setTimeout(() => {
-                    if (barEl) barEl.style.width = `${probPercent}%`;
-                }, 150);
-            }
+                    if (barEl) barEl.style.width = `${probFormatted}%`;
+                }, 120);
+            });
+
+            updateInsight(topEmotionKey);
         }
 
         // Trigger animations
@@ -209,12 +285,12 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Small delay to allow transition to register
         setTimeout(() => {
-            confidenceFill.style.width = `${percentage}%`;
+            confidenceFill.style.width = `${percentageStr}%`;
             
             const circularProgress = document.getElementById('circularProgress');
             if (circularProgress) {
                 const maxDashoffset = 251.2;
-                const targetOffset = maxDashoffset - (maxDashoffset * percentage) / 100;
+                const targetOffset = maxDashoffset - (maxDashoffset * percentageNum) / 100;
                 circularProgress.style.strokeDashoffset = targetOffset;
                 
                 // Color the circle based on emotion
@@ -269,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
             for (let i = 0; i < numOfChan; i++) {
                 // interleave channels
                 sample = Math.max(-1, Math.min(1, channels[i][offset])); // clamp
-                sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0; // scale to 16-bit signed int
+                sample = (sample < 0 ? sample * 32768 : sample * 32767) | 0; // scale to 16-bit signed int
                 view.setInt16(pos, sample, true); // write 16-bit sample
                 pos += 2;
             }

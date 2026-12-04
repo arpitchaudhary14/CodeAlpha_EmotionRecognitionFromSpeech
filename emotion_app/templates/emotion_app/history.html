@@ -44,8 +44,10 @@
                         </td>
                         <td>
                             <div class="confidence-bar-container">
-                                <div class="confidence-bar" style="width: {{ analysis.confidence }}%;"></div>
-                                <span>{{ analysis.confidence }}%</span>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: {{ analysis.confidence_percent }}%;"></div>
+                                </div>
+                                <span>{{ analysis.confidence_percent|floatformat:2 }}%</span>
                             </div>
                         </td>
                         <td><span class="status-success">Success</span></td>

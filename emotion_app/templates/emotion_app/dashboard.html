@@ -20,40 +20,50 @@
             </div>
         </div>
 
-        <div class="stat-card glass-panel" style="cursor: pointer;" onclick="window.location.href='{% url 'insights' %}'">
-            <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success-color);">
+        <a href="{% url 'insights' %}" class="stat-card glass-panel is-clickable">
+            <div class="stat-icon" style="background: rgba(16, 185, 129, 0.14); color: var(--success-color);">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
             <div class="stat-details">
                 <h3>AI Insights</h3>
-                <p class="stat-value" style="font-size: 1rem; color: var(--success-color);">View Analytics &rarr;</p>
+                <span class="stat-cta-pill">View Analytics &rarr;</span>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="dashboard-main">
         <div class="recent-analyses glass-panel">
-            <h2>Recent Analyses</h2>
+            <div class="recent-header">
+                <h2>Recent Analyses</h2>
+                {% if recent_analyses %}
+                <a href="{% url 'history' %}" class="btn btn-secondary btn-sm">View All History &rarr;</a>
+                {% endif %}
+            </div>
             {% if recent_analyses %}
             <ul class="analysis-list">
                 {% for analysis in recent_analyses %}
                 <li class="analysis-item">
                     <span class="analysis-emotion emotion-{{ analysis.emotion|lower }}">{{ analysis.emotion|title }}</span>
-                    <span class="analysis-confidence">{{ analysis.confidence }}% Confidence</span>
+                    <span class="analysis-confidence">{{ analysis.confidence_percent|floatformat:2 }}% Confidence</span>
                     <span class="analysis-date">{{ analysis.created_at|date:"M d, Y H:i" }}</span>
                 </li>
                 {% endfor %}
             </ul>
-            <a href="{% url 'history' %}" class="view-all-link">View All History</a>
             {% else %}
-            <p>You haven't analyzed any speech yet.</p>
+            <div class="empty-state" style="padding: 2.5rem 1rem;">
+                <p>You haven't analyzed any speech yet.</p>
+                <a href="{% url 'model' %}" class="btn btn-primary btn-sm">Start Your First Analysis</a>
+            </div>
             {% endif %}
         </div>
 
         <div class="quick-action glass-panel">
+            <div class="quick-action-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            </div>
             <h2>Quick Actions</h2>
-            <p>Ready to analyze new audio?</p>
-            <a href="{% url 'model' %}" class="simple-link mt-4" style="display: inline-block;">Go to Speech Analyzer</a>
+            <p>Ready to analyze new audio from your mic or a .wav file?</p>
+            <a href="{% url 'model' %}" class="btn btn-primary btn-sm">Open Speech Analyzer &rarr;</a>
         </div>
     </div>
 </div>

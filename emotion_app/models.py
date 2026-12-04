@@ -34,5 +34,11 @@ class PredictionHistory(models.Model):
     confidence = models.FloatField()
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def confidence_percent(self):
+        """Return confidence scaled to 0-100 percentage rounded to 2 decimal places."""
+        val = self.confidence * 100 if self.confidence <= 1.0 else self.confidence
+        return round(val, 2)
+
     def __str__(self):
         return f"{self.user.username} - {self.emotion} - {self.created_at.strftime('%Y-%m-%d %H:%M')}"
